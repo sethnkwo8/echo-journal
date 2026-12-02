@@ -9,6 +9,7 @@ import { SearchBar } from "./SearchBar";
 import { QuickCard } from "./QuickCard";
 import { StatsRow } from "./StatsRow";
 import { useJournalEntries } from "@/queries/journals/useJournalEntries";
+import { entryMatchesSearch } from "@/utils/entryMatchesSearch";
 import { Entries } from "./Entries";
 
 export function JournalPage() {
@@ -19,11 +20,7 @@ export function JournalPage() {
     const journalEntries = useJournalEntries({enabled: !!user})
     const entries = journalEntries.data ?? []
 
-    const query = search.trim().toLowerCase()
-
-    const filteredEntries = entries.filter((e) => 
-        e.content.trim().toLowerCase().includes(query) || e.title.trim().toLowerCase().includes(query)
-    )
+    const filteredEntries = entries.filter((e) => entryMatchesSearch(e, search));
 
     const sortedEntries = [...filteredEntries].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 

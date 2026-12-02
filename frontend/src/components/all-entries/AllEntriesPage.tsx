@@ -8,6 +8,7 @@ import { useJournalEntries } from "@/queries/journals/useJournalEntries";
 import { useMe } from "@/queries/auth/useMe";
 import { SearchBar } from "./SearchBar";
 import { Entries } from "./Entries";
+import { entryMatchesSearch } from "@/utils/entryMatchesSearch";
 import { isoToMonthYear } from "@/utils/isoToMonthYear";
 
 export function AllEntriesPage() {
@@ -19,8 +20,6 @@ export function AllEntriesPage() {
     const pageSize = 10;
     const journalEntries = useJournalEntries({enabled: !!user});
     const entries = journalEntries.data ?? [];
-
-    const query = search.trim().toLowerCase();
 
     const sortIsoByLabel = new Map<string, string>();
 
@@ -40,10 +39,7 @@ export function AllEntriesPage() {
 
     const filteredEntries = entries.filter((entry) => {
         const matchesMonth = month === "All months" || isoToMonthYear(entry.created_at) === month;
-        const matchesSearch =
-          !query ||
-          entry.title.toLowerCase().trim().includes(query) ||
-          entry.content.toLowerCase().trim().includes(query)
+        const matchesSearch = entryMatchesSearch(entry, search);
         return matchesMonth && matchesSearch;
     });
 

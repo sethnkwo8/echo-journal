@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDeleteJournalEntry } from "@/mutations/journals/useDeleteJournalEntry";
 import { ErrorMessage } from "../new-entry/ErrorMessage";
+import { FEELING_COLORS, formatFeelingLabel } from "@/lib/feelingColors";
 
 interface EntryCardProps {
     entry: JournalEntry;
@@ -17,6 +18,9 @@ export function EntryCard({entry}: EntryCardProps) {
     const router = useRouter();
     const deleteMutation = useDeleteJournalEntry(entry.id);
     const menuRef = useRef<HTMLDivElement>(null);
+
+    const feelings = entry.feeling ?? [];
+    const tags = entry.tags ?? [];
 
     function closeMenu() {
         if (deleteMutation.isError) deleteMutation.reset();
@@ -121,32 +125,44 @@ export function EntryCard({entry}: EntryCardProps) {
                 </p>
 
                 <div className="flex items-center justify-between">
-                    {/* <div className="flex items-center gap-2 flex-wrap"> */}
-                    {/* Voice note badge */}
-                    {/* <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium"
-                        style={{ background: "rgba(99,102,241,0.12)", color: "#818CF8", border: "1px solid rgba(99,102,241,0.2)" }}>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                        <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" />
-                        <path d="M5 10a7 7 0 0014 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg> */}
-                        {/* {entry.duration} */}
-                    {/* </span> */}
-                    {/* AI Summary badge */}
-                    {/* <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium"
-                        style={{ background: "rgba(16,185,129,0.1)", color: "#10B981", border: "1px solid rgba(16,185,129,0.2)" }}>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor" />
-                        </svg>
-                        AI Summary
-                    </span> */}
-                    {/* Mood */}
-                    {/* <span className="px-2.5 py-1 rounded-lg text-xs font-medium"
-                        style={{ background: `${moodColor}15`, color: moodColor, border: `1px solid ${moodColor}30` }}>
-                        {entry.mood}
-                    </span> */}
-                    {/* </div> */}
+                    <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+                        {feelings.map((feeling) => {
+                            const color = FEELING_COLORS[feeling] ?? "#94A3B8";
+                            return (
+                            <span
+                                key={feeling}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium"
+                                style={{
+                                background: `${color}18`,
+                                color,
+                                border: `1px solid ${color}35`,
+                                }}
+                            >
+                                <span
+                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                style={{ background: color }}
+                                aria-hidden
+                                />
+                                {formatFeelingLabel(feeling)}
+                            </span>
+                            );
+                        })}
+                        {tags.map((tag) => (
+                            <span
+                            key={tag}
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium"
+                            style={{
+                                background: "rgba(99,102,241,0.12)",
+                                color: "#818CF8",
+                                border: "1px solid rgba(99,102,241,0.2)",
+                            }}
+                            >
+                            #{tag}
+                            </span>
+                        ))}
+                    </div>
                     <span className="text-xs flex-shrink-0" style={{ color: "var(--app-text-muted)" }}>
-                    {formatJournalEntryDate(entry.created_at)}
+                        {formatJournalEntryDate(entry.created_at)}
                     </span>
                 </div>
             </div>
