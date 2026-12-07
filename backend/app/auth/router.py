@@ -93,11 +93,10 @@ def logout(response: Response):
     # Delete refresh token cookie
     response.delete_cookie(
         key="refresh_token",
-        max_age=REFRESH_MAX_AGE,
-        secure=False, # Change to true on https
+        path="/auth/refresh",
+        secure=False,
         httponly=True,
         samesite="lax",
-        path="/auth/refresh" # <--- Matches the login route's path
     )
 
     return {"message" : "Logged out successfully"}
