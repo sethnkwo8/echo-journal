@@ -42,6 +42,9 @@ class JournalEntry(SQLModel, table=True):
     user_id: UUID = Field(foreign_key="user.id", ondelete="CASCADE")
     title: str = Field(index=True)
     content: str
+    audio_object_key: Optional[str] = Field(default=None)
+    audio_duration: int = Field(default=0)
+    audio_mime_type: Optional[str] = Field(default=None)
     feeling: List[FeelingName] = Field(default=[], sa_type=JSON, max_length=3)
     tags: List[str] = Field(max_length=4, default=[], sa_type=JSON)
     created_at: datetime = Field(
