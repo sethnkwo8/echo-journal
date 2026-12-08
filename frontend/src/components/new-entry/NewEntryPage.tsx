@@ -4,7 +4,7 @@
 import { TopBar } from "./TopBar"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react";
-import { JournalEntryForm } from "@/types/journal";
+import { JournalEntryForm, JournalEntryToggle } from "@/types/journal";
 import { useCreateJournalEntry } from "@/mutations/journals/useCreateJournalEntry";
 import { Title } from "./Title";
 import { PrivacyNote } from "./PrivacyNote";
@@ -12,6 +12,9 @@ import { Content } from "./Content";
 import { ErrorMessage } from "./ErrorMessage";
 import { Feeling } from "./Feeling";
 import { Tags } from "./Tags";
+import { EntryMode } from "./EntryMode";
+import VoiceRecorder from "./VoiceRecorder";
+import { VoiceClip } from "./VoiceRecorder";
 
 export function NewEntryPage() {
     const router = useRouter();
@@ -23,6 +26,9 @@ export function NewEntryPage() {
     });
     const [tagInput, setTagInput] = useState<string>("");
     const [tagError, setTagError] = useState<string>("");
+    const [journalToggle, setJournalToggle] = useState<JournalEntryToggle>("record");
+    const [busy, setBusy] = useState(false);
+    const [clip, setClip] = useState<VoiceClip | null>(null);
 
     const addTag = () => {
         setTagError("")
@@ -88,6 +94,7 @@ export function NewEntryPage() {
                     ...prev,
                     content: storedDraft
                 }))
+                setJournalToggle("type")
             }
 
             sessionStorage.removeItem("contentDraft");
@@ -107,8 +114,18 @@ export function NewEntryPage() {
                 )}
                 {/* Title */}
                 <Title title={formData.title} onChange={handleChange}/>
+                {/* Entry Mode */}
+                <EntryMode mode={journalToggle} setMode={setJournalToggle} busy={busy}/>
                 {/* Content */}
+                {journalToggle === "record" ? (
+                <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+                    <VoiceRecorder clip={clip} onClip={setClip} busy={busy} onBusy={setBusy} />
+                    {formData.content.trim() && <p className="px-5 pb-4 text-sm text-indigo-200">Your written notes will be saved with the recording.</p>}
+                </div>
+                ) : (
                 <Content headerText="Journal entry" content={formData.content} onChange={handleChange}/>
+                )}
+
                 {/* Feelings */}
                 <Feeling
                     selected={formData.feeling ?? []}

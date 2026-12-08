@@ -44,6 +44,9 @@ export interface JournalEntry {
     updated_at: string;
 }
 
+// Journal New Entry Toggle
+export type JournalEntryToggle = "record" | "type"
+
 // Journal Entry form interface
 export interface JournalEntryForm {
     title: string;
