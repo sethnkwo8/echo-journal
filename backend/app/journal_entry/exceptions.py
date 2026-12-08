@@ -26,3 +26,21 @@ class UnauthorizedJournalAccess(JournalError):
             status_code=401,
             code="UNAUTHORIZED_JOURNAL_ACCESS",
         )
+
+# Exception for invalid audio object key
+class InvalidKey(JournalError):
+    def __init__(self):
+        super().__init__(
+            message="Object key format is invalid",
+            status_code=400,
+            code="INVALID_KEY",
+        )
+
+# Exception for empty audio
+class EmptyAudio(JournalError):
+    def __init__(self):
+        super().__init__(
+            message="Audio is empty",
+            status_code=400,
+            code="EMPTY_AUDIO",
+        )
