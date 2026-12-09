@@ -4,6 +4,13 @@ from typing import Optional, List
 from uuid import UUID
 from datetime import datetime
 from app.models.journal_entry import FeelingName
+from enum import Enum
+
+# Enum for audio mime types
+class AudioMimeType(str, Enum): 
+    WEBM = "audio/webm"
+    OGG = "audio/ogg"
+    MP4 = "audio/mp4"
 
 # Create journal entry schema
 class JournalEntryCreate(BaseModel):
@@ -100,9 +107,18 @@ class JournalEntryResponse(BaseModel):
     content: str
     feeling: List[FeelingName]
     tags: List[str]
+    audio_object_key: Optional[str] = None
+    audio_duration: int = 0
+    audio_mime_type: Optional[str] = None
+
 
     created_at: datetime
     updated_at: datetime
 
     class Config:
         from_attributes = True  # Allows SQLModel objects to convert directly to this schema
+
+# Schema for Audio Attach
+class JournalAudioAttach(BaseModel):
+    duration: int = Field(ge=0)
+    mime_type: AudioMimeType | None = None 
