@@ -11,6 +11,8 @@ class AudioMimeType(str, Enum):
     WEBM = "audio/webm"
     OGG = "audio/ogg"
     MP4 = "audio/mp4"
+    MPEG = "audio/mpeg"
+    WAV = "audio/wav"
 
 # Create journal entry schema
 class JournalEntryCreate(BaseModel):

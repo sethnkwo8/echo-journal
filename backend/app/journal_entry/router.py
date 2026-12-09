@@ -1,14 +1,17 @@
 # backend/app/journal_entry/router.py
 from uuid import UUID
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, UploadFile, status, File, Form, HTTPException
 from sqlmodel import Session
-from .schema import JournalEntryResponse, JournalEntryCreate, JournalEntryUpdate
-from .service import create_entry, get_user_entries, get_entry_by_id, update_entry, delete_entry, delete_all_entries
+from .schema import JournalEntryResponse, JournalEntryCreate, JournalEntryUpdate, JournalAudioAttach, AudioMimeType
+from .service import create_entry, get_user_entries, get_entry_by_id, update_entry, delete_entry, delete_all_entries, attach_audio
 from app.database import get_session
 from app.auth.dependencies import get_current_user
 from app.models.user import User
+from app.utils.parse_audio_mime import parse_audio_mime
 
 router = APIRouter(prefix="/journals")
+
+MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
 
 # POST route for creating entry
 @router.post(path="/", response_model=JournalEntryResponse, status_code=status.HTTP_201_CREATED)
@@ -21,6 +24,25 @@ def journal_create(
 
     return JournalEntryResponse.model_validate(entry)
 
+# POST async route for uploading audio
+@router.post(path="/{entry_id}/upload", response_model=JournalEntryResponse, status_code=status.HTTP_201_CREATED)
+async def upload_journal_audio(
+    entry_id: UUID,
+    file: UploadFile = File(...),
+    duration: int = Form(...),
+    user: User = Depends(get_current_user),
+    db_session: Session = Depends(get_session)
+):
+
+    data = await file.read()
+    # Max file size validation 25MB
+    if len(data) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="Audio file exceeds 25 MB limit")
+
+    mime = parse_audio_mime(file.content_type)
+    payload = JournalAudioAttach(duration=duration, mime_type=mime)
+    entry = attach_audio(data, payload, entry_id, user, db_session)
+    return JournalEntryResponse.model_validate(entry)
 
 # GET route for getting all user's journal entries
 @router.get(path="/", response_model=list[JournalEntryResponse], status_code=status.HTTP_200_OK)
