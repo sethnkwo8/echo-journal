@@ -1,11 +1,11 @@
 # backend/app/journal_entry/service.py
 from uuid import UUID
 from .schema import JournalEntryCreate, JournalEntryUpdate, JournalAudioAttach
-from .exceptions import JournalNotFoundError, UnauthorizedJournalAccess
+from .exceptions import JournalNotFoundError, UnauthorizedJournalAccess, AudioFilePathDoesNotExist, NoAudioObjectKey
 from app.models.user import User
 from app.models.journal_entry import JournalEntry
 from sqlmodel import Session, select, delete
-from app.utils.storage_helper import delete, audio_object_key, write_audio
+from app.utils.storage_helper import delete, audio_object_key, write_audio, file_path_for_key
 
 # Create journal entry service
 def create_entry(entry_payload: JournalEntryCreate, current_user: User, db_session: Session):
@@ -67,6 +67,25 @@ def attach_audio(data: bytes, payload: JournalAudioAttach, entry_id: UUID, curre
 
     return entry
 
+# Service to get audio playback
+def get_audio(entry_id: UUID, current_user: User, db_session: Session):
+    # Get entry by id
+    entry = get_entry_by_id(entry_id, current_user, db_session)
+
+    # Validate entry has audio object key
+    if not entry.audio_object_key:
+        raise NoAudioObjectKey()
+
+    # Get audio file path
+    file_path = file_path_for_key(entry.audio_object_key)
+
+    # Validate file path
+    if not file_path.is_file():
+        raise AudioFilePathDoesNotExist()
+
+    mime_type = entry.audio_mime_type if entry.mime_type else "audio/webm"
+
+    return (file_path, mime_type)
 
 # Service to update an entry
 def update_entry(update_data: JournalEntryUpdate, entry_id: UUID, current_user: User, db_session: Session):

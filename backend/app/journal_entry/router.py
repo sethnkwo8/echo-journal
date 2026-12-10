@@ -2,12 +2,13 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, UploadFile, status, File, Form, HTTPException
 from sqlmodel import Session
-from .schema import JournalEntryResponse, JournalEntryCreate, JournalEntryUpdate, JournalAudioAttach, AudioMimeType
-from .service import create_entry, get_user_entries, get_entry_by_id, update_entry, delete_entry, delete_all_entries, attach_audio
+from .schema import JournalEntryResponse, JournalEntryCreate, JournalEntryUpdate, JournalAudioAttach
+from .service import create_entry, get_user_entries, get_entry_by_id, update_entry, delete_entry, delete_all_entries, attach_audio, get_audio
 from app.database import get_session
 from app.auth.dependencies import get_current_user
 from app.models.user import User
 from app.utils.parse_audio_mime import parse_audio_mime
+from fastapi.responses import FileResponse
 
 router = APIRouter(prefix="/journals")
 
@@ -66,6 +67,20 @@ def get_journal_entry(
     entry = get_entry_by_id(entry_id=entry_id, current_user=user, db_session=db_session)
 
     return JournalEntryResponse.model_validate(entry)
+
+# GET route to get audio for playback
+@router.get(path="/{entry_id}/audio", status_code=status.HTTP_200_OK)
+def get_audio_playback(
+    entry_id: UUID,
+    user: User = Depends(get_current_user),
+    db_session: Session = Depends(get_session)
+): 
+    file_path, mime_type = get_audio(entry_id=entry_id, current_user=user, db_session=db_session)
+
+    return FileResponse(
+        path=file_path,
+        media_type=mime_type
+    )
 
 # PATCH route to update an entry
 @router.patch(path="/{entry_id}", response_model=JournalEntryResponse, status_code=status.HTTP_200_OK)

@@ -44,3 +44,22 @@ class EmptyAudio(JournalError):
             status_code=400,
             code="EMPTY_AUDIO",
         )
+
+# Exception for no audio object key
+class NoAudioObjectKey(JournalError):
+    def __init__(self):
+        super().__init__(
+            message="No audio recording for this entry",
+            status_code=404,
+            code="NO_AUDIO_OBJECT_KEY",
+        )
+
+# Exception no audio file path
+class AudioFilePathDoesNotExist(JournalError):
+    def __init__(self):
+        super().__init__(
+            message="Audio file path does not exist",
+            status_code=404,
+            code="AUDIO_FILE_PATH_DOES_NOT_EXIST",
+        )
+
