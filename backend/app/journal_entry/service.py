@@ -5,7 +5,7 @@ from .exceptions import JournalNotFoundError, UnauthorizedJournalAccess, AudioFi
 from app.models.user import User
 from app.models.journal_entry import JournalEntry
 from sqlmodel import Session, select, delete
-from app.utils.storage_helper import delete, audio_object_key, write_audio, file_path_for_key
+from app.utils.storage_helper import delete_audio, audio_object_key, write_audio, file_path_for_key
 
 # Create journal entry service
 def create_entry(entry_payload: JournalEntryCreate, current_user: User, db_session: Session):
@@ -52,7 +52,7 @@ def attach_audio(data: bytes, payload: JournalAudioAttach, entry_id: UUID, curre
 
     # Delete id there's already one so no duplicates
     if entry.audio_object_key:
-        delete(entry.audio_object_key)
+        delete_audio(entry.audio_object_key)
 
     # Write audio to file
     write_audio(audio_key, data)
@@ -83,7 +83,7 @@ def get_audio(entry_id: UUID, current_user: User, db_session: Session):
     if not file_path.is_file():
         raise AudioFilePathDoesNotExist()
 
-    mime_type = entry.audio_mime_type if entry.mime_type else "audio/webm"
+    mime_type = entry.audio_mime_type if entry.audio_mime_type else "audio/webm"
 
     return (file_path, mime_type)
 
@@ -111,6 +111,9 @@ def delete_entry(entry_id: UUID, current_user: User, db_session: Session):
     # Get entry
     entry = get_entry_by_id(entry_id, current_user, db_session)
 
+    if entry.audio_object_key:
+        delete_audio(entry.audio_object_key)
+
     # Delete entry
     db_session.delete(entry)
     db_session.commit()
@@ -119,6 +122,14 @@ def delete_entry(entry_id: UUID, current_user: User, db_session: Session):
 
 # Service to delete all journal entries
 def delete_all_entries(current_user: User, db_session: Session):
+    # Get all user entries
+    entries = get_user_entries(current_user, db_session)
+
+    # Loop through entries and delete all audio files
+    for entry in entries:
+        if entry.audio_object_key:
+            delete_audio(entry.audio_object_key)
+
     # Delete all user entries
     statement = delete(JournalEntry).where(JournalEntry.user_id == current_user.id)
     db_session.exec(statement)

@@ -51,7 +51,7 @@ def write_audio(key: str, data: bytes) -> None:
     path.write_bytes(data)
 
 # Helper function to delete audio from file path
-def delete(key: str) -> None:
+def delete_audio(key: str) -> None:
     path = file_path_for_key(key)
 
     # Delete file
