@@ -11,9 +11,8 @@ import { Title } from "../new-entry/Title";
 import { ErrorMessage } from "../new-entry/ErrorMessage";
 import { useDeleteJournalEntry } from "@/mutations/journals/useDeleteJournalEntry";
 import { useRouter } from "next/navigation";
-import { Feeling } from "../new-entry/Feeling";
-import { Tags } from "../new-entry/Tags";
-
+import { FeelingPicker } from "../new-entry/Feeling";
+import { FEELING_COLORS, formatFeelingLabel } from "@/lib/feelingColors";
 interface EntryDetailContentProps {
     entry: JournalEntry;
 }
@@ -32,6 +31,7 @@ export function EntryDetailContent({entry}: EntryDetailContentProps) {
     const [tagInput, setTagInput] = useState<string>("");
     const [tagError, setTagError] = useState<string>("")
     const [feeling, setFeeling] = useState<FeelingName[]>(entry.feeling ?? []);
+    const [editingFeeling, setEditingFeeling] = useState(false);
     const [tags, setTags] = useState<string[]>(entry.tags ?? []);
 
     const addTag = () => {
@@ -109,6 +109,7 @@ export function EntryDetailContent({entry}: EntryDetailContentProps) {
         setTitle(entry.title);
         setContent(entry.content);
         setFeeling(entry.feeling ?? []);
+        setEditingFeeling(false);
         setTags(entry.tags ?? []);
         setTagInput("");
         setTagError("");
@@ -151,26 +152,133 @@ export function EntryDetailContent({entry}: EntryDetailContentProps) {
 
             <Content headerText="Journal entry" content={content} onChange={handleChange} />
 
-            <Feeling
-              selected={feeling}
-              onChange={(next) => {
-                if (mutation.isError) mutation.reset();
-                setFeeling(next);
-              }}
-            />
+            <div
+              className="space-y-5 rounded-2xl p-5"
+              style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
+            >
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className="text-xs font-semibold text-white">Feeling</p>
+                  <button
+                    type="button"
+                    onClick={() => setEditingFeeling(!editingFeeling)}
+                    className="text-xs font-medium transition-colors hover:text-indigo-300"
+                    style={{ color: "#818CF8" }}
+                    aria-expanded={editingFeeling}
+                  >
+                    {editingFeeling ? "Done" : "Change"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {feeling.length ? (
+                    feeling.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium"
+                        style={{
+                          background: `${FEELING_COLORS[item]}18`,
+                          color: FEELING_COLORS[item],
+                          border: `1px solid ${FEELING_COLORS[item]}40`,
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ background: FEELING_COLORS[item] }}
+                          aria-hidden="true"
+                        />
+                        {formatFeelingLabel(item)}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs" style={{ color: "#94A3B8" }}>
+                      No feelings selected
+                    </span>
+                  )}
+                </div>
+                {editingFeeling && (
+                  <div className="mt-3 animate-fade-in-up">
+                    <FeelingPicker
+                      values={feeling}
+                      onChange={(next) => {
+                        if (mutation.isError) mutation.reset();
+                        setFeeling(next);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
 
-            <Tags
-              tags={tags}
-              tagInput={tagInput}
-              onTagInputChange={handleTagInputChange}
-              onTagsChange={(next) => {
-                setTagError("");
-                if (mutation.isError) mutation.reset();
-                setTags(next);
-              }}
-              addTag={addTag}
-              tagError={tagError}
-            />
+              <div className="pt-5" style={{ borderTop: "1px solid var(--app-border)" }}>
+                <p className="mb-3 text-xs font-semibold text-white">Tags</p>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
+                      style={{
+                        background: "var(--app-surface-high)",
+                        color: "#94A3B8",
+                        border: "1px solid var(--app-border)",
+                      }}
+                    >
+                      #{tag}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (mutation.isError) mutation.reset();
+                          setTags(tags.filter((existingTag) => existingTag !== tag));
+                        }}
+                        className="opacity-60 hover:opacity-100"
+                        aria-label={`Remove ${tag} tag`}
+                      >
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path
+                            d="M18 6L6 18M6 6l12 12"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </span>
+                  ))}
+                  {tags.length === 0 && (
+                    <span className="text-xs" style={{ color: "var(--app-text-muted)" }}>
+                      No tags yet
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={tagInput}
+                    onChange={(event) => handleTagInputChange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addTag();
+                      }
+                    }}
+                    placeholder="Add a tag..."
+                    className="min-w-0 flex-1 rounded-xl px-4 py-2.5 text-sm text-white placeholder-[var(--app-text-muted)]"
+                    style={{ background: "var(--app-input)", border: "1px solid var(--app-border)" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={addTag}
+                    disabled={!tagInput.trim()}
+                    className="rounded-xl px-4 py-2.5 text-sm font-medium transition-all hover:opacity-90 disabled:opacity-40"
+                    style={{
+                      background: "rgba(99,102,241,0.15)",
+                      color: "#818CF8",
+                      border: "1px solid rgba(99,102,241,0.2)",
+                    }}
+                  >
+                    Add
+                  </button>
+                </div>
+                {tagError && <ErrorMessage message={tagError} />}
+              </div>
+            </div>
           </div>
         </div>
     )
