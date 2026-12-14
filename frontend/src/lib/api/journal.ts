@@ -75,6 +75,7 @@ export async function createJournalEntry(formData: JournalEntryForm) {
     return entry;
 }
 
+// PATCH fetch call to update entry details
 export async function updateJournalEntry(entry_id: string, formData: JournalEntryUpdateForm) {
     const res = await authenticatedFetch(`${apiURL}/journals/${entry_id}`, {
         method: "PATCH",
@@ -100,6 +101,7 @@ export async function updateJournalEntry(entry_id: string, formData: JournalEntr
     return entry;
 }
 
+// DELETE fetch call to delete an entry
 export async function deleteJournalEntry(entry_id: string) {
     const res = await authenticatedFetch(`${apiURL}/journals/${entry_id}`, {
         method: "DELETE",
@@ -121,6 +123,7 @@ export async function deleteJournalEntry(entry_id: string) {
     return message;
 }
 
+// DELETE fetch call to delete all entries
 export async function deleteJournalEntries() {
     const res = await authenticatedFetch(`${apiURL}/journals/`, {
         method: "DELETE",
@@ -140,4 +143,55 @@ export async function deleteJournalEntries() {
     const message: string = "All Journal Entries successfully deleted";
 
     return message;
+}
+
+// POST fetch call to upload entry audio
+export async function uploadAudio(entry_id: string, fileInput: File | Blob, duration: number) {
+    // Create form data with audio blob and audio duration
+    const formData = new FormData()
+    formData.append("file", fileInput, "recording.webm")
+    formData.append("duration", String(duration))
+
+    const res = await authenticatedFetch(`${apiURL}/journals/${entry_id}/upload`, {
+        method: "POST",
+        body: formData
+    })
+
+    if (!res.ok) {
+        let errorData: unknown
+        try{
+            errorData = await res.json();
+        }
+        catch{
+            throw new Error("Failed to upload entry's audio file")
+        }
+        throw new Error(parseApiError(errorData as FastApiValidationError, "Failed to upload entry's audio file"))
+    };
+
+    const entry: JournalEntry = await res.json();
+
+    return entry;
+}
+
+// GET fetch call to get entry's audio
+export async function getJournalEntryAudio(entry_id: string) {
+    const res = await authenticatedFetch(`${apiURL}/journals/${entry_id}/audio`, {
+        method: "GET",
+    })
+
+    if (!res.ok) {
+        let errorData: unknown
+        try{
+            errorData = await res.json();
+        }
+        catch{
+            throw new Error("Failed to get entry's audio file")
+        }
+        throw new Error(parseApiError(errorData as FastApiValidationError, "Failed to get entry's audio file"))
+    };
+
+    // Convert the response stream to a Blob
+    const audioBlob: Blob = await res.blob();
+
+    return audioBlob;
 }
